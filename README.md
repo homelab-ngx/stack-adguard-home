@@ -55,6 +55,46 @@ and `/first-admin-password`. On restore, AdGuard Home downloads its configured
 filter lists again and starts fresh query logs and statistics.
 
 <!-- manifest:start -->
+<!-- Made from homelab-stack.json. Change the manifest, not these lines. -->
+
+AdGuard Home network-wide ad and tracker blocking DNS server.
+
+## Services
+
+- [AdGuard Home](https://adguard.com/adguard-home/overview.html) (`adguardhome.service`): Network-wide ads and trackers blocking DNS server.
+
+## Grants
+
+You approve each of these before the stack starts.
+
+- Route: `dns.<your domain>` to port 3000 in the stack. AdGuard Home web interface.
+- Port: 53/udp on the host to port 5300 in the stack, from the LAN of the host, the addresses you give in `DNS_CLIENTS`. DNS queries over UDP.
+- Port: 53/tcp on the host to port 5300 in the stack, from the LAN of the host, the addresses you give in `DNS_CLIENTS`. DNS queries over TCP.
+
+## Variables
+
+| Name | Kind | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `DNS_CLIENTS` | address | no |  | Who else may query DNS on port 53 (UDP and TCP), besides the LAN: the VPN, the tailnet or other addresses. |
+| `ADMIN_PASSWORD` | secret | no |  | Password for the admin account. Unset at the first start, the stack makes a random one and writes it to /var/lib/AdGuardHome/first-admin-password. |
+
+## Backup
+
+The stack recommends these folders. None is backed up until you add it to a backup.
+
+- AdGuard Home configuration: `/var/lib/AdGuardHome` in the stack.
+  - Without `/data/**`. Downloaded filter lists, live query logs, statistics and sessions. Filter lists download again.
+  - Without `/first-admin-password`. Initial generated password file.
+
+## Health
+
+An update is kept when all of this holds, and rolled back when it does not.
+
+- `adguardhome.service` is active.
+- Port 3000 answers at `/login.html`.
+
+Manifest version 1.2, built with nixpkgs `nixos-unstable`. Runs on [homelab-ngx](https://github.com/homelab-ngx/homelab-ngx).
+
 <!-- manifest:end -->
 
 ## License
