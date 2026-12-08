@@ -1,0 +1,52 @@
+{
+  "$schema": "https://homelab-ngx.com/schema/stack-1.json",
+  "version": "1.2",
+  "name": "adguard-home",
+  "description": "AdGuard Home network-wide ad and tracker blocking DNS server.",
+  "nixpkgs": "nixos-unstable",
+  "services": [
+    {
+      "unit": "adguardhome.service",
+      "label": "AdGuard Home",
+      "description": "Network-wide ads and trackers blocking DNS server.",
+      "upstream": "https://adguard.com/adguard-home/overview.html",
+      "icon": "adguard-home",
+      "package": "config.services.adguardhome.package"
+    }
+  ],
+  "grants": {
+    "routes": [{ "host": "dns", "port": 3000, "reason": "AdGuard Home web interface." }],
+    "ports": [
+      { "port": 53, "stack_port": 5300, "proto": "udp", "from": ["lan", "$DNS_CLIENTS"], "reason": "DNS queries over UDP." },
+      { "port": 53, "stack_port": 5300, "from": ["lan", "$DNS_CLIENTS"], "reason": "DNS queries over TCP." }
+    ]
+  },
+  "variables": [
+    {
+      "name": "DNS_CLIENTS",
+      "kind": "address",
+      "description": "Who else may query DNS on port 53 (UDP and TCP), besides the LAN: the VPN, the tailnet or other addresses."
+    },
+    {
+      "name": "ADMIN_PASSWORD",
+      "kind": "secret",
+      "description": "Password for the admin account. Unset at the first start, the stack makes a random one and writes it to /var/lib/AdGuardHome/first-admin-password."
+    }
+  ],
+  "backup": {
+    "folders": [
+      {
+        "label": "AdGuard Home configuration",
+        "path": "/var/lib/AdGuardHome",
+        "exclude": [
+          {
+            "pattern": "/data/**",
+            "reason": "Downloaded filter lists, live query logs, statistics and sessions. Filter lists download again."
+          },
+          { "pattern": "/first-admin-password", "reason": "Initial generated password file." }
+        ]
+      }
+    ]
+  },
+  "health": { "http": { "port": 3000, "path": "/login.html" } }
+}
