@@ -65,6 +65,7 @@ in
       DynamicUser = lib.mkForce false;
       User = "adguardhome";
       Group = "adguardhome";
+      StateDirectoryMode = "0700";
       ExecStartPre = lib.mkBefore [ "+${stageSecrets}" ];
     };
 
