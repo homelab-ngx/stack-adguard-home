@@ -82,23 +82,25 @@ in
       if [ -s "${stageDir}/ADMIN_PASSWORD" ]; then
         admin_pass=$(cat "${stageDir}/ADMIN_PASSWORD")
         admin_hash=$(hash_password "$admin_pass")
-        ADMIN_HASH="$admin_hash" ${pkgs.yq-go}/bin/yq -i '
+        ADMIN_HASH="$admin_hash" ${pkgs.yq-go}/bin/yq '
           .users = (.users // []) |
           if (.users | any_c(.name == "admin")) then
             (.users[] | select(.name == "admin")).password = strenv(ADMIN_HASH)
           else
             .users += [{"name": "admin", "password": strenv(ADMIN_HASH)}]
           end
-        ' '${configFile}'
-        chmod 0600 '${configFile}'
+        ' '${configFile}' > '${configFile}.tmp'
+        chmod 0600 '${configFile}.tmp'
+        mv '${configFile}.tmp' '${configFile}'
         rm -f '${stateDir}/first-admin-password'
       elif [ "$(${pkgs.yq-go}/bin/yq '(.users // []) | length' '${configFile}')" = "0" ]; then
         admin_pass=$(${pkgs.openssl}/bin/openssl rand -base64 18 | ${pkgs.coreutils}/bin/tr -d '\n')
         admin_hash=$(hash_password "$admin_pass")
-        ADMIN_HASH="$admin_hash" ${pkgs.yq-go}/bin/yq -i '
+        ADMIN_HASH="$admin_hash" ${pkgs.yq-go}/bin/yq '
           .users = [{"name": "admin", "password": strenv(ADMIN_HASH)}]
-        ' '${configFile}'
-        chmod 0600 '${configFile}'
+        ' '${configFile}' > '${configFile}.tmp'
+        chmod 0600 '${configFile}.tmp'
+        mv '${configFile}.tmp' '${configFile}'
         (
           umask 077
           printf '%s\n' "$admin_pass" > '${stateDir}/first-admin-password.tmp'
